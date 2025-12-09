@@ -13,7 +13,42 @@ public class NewsService
     {
         var news = new List<NewsStoryViewModel>();
         var feedUri = new Uri(feedUrl);
+        //Insoo modified after refering Copilot (Tue. Dec 09, 2025)
+        var settings = new XmlReaderSettings
+        {
+            Async = true,
+            DtdProcessing = DtdProcessing.Ignore, // or Parse if trusted
+            XmlResolver = null // prevents XXE attacks
+        };
 
+        using (var xmlReader = XmlReader.Create(feedUri.ToString(), settings))
+        {
+            try
+            {
+                var feedReader = new RssFeedReader(xmlReader);
+
+                while (await feedReader.Read())
+                {
+                    switch (feedReader.ElementType)
+                    {
+                        case SyndicationElementType.Item:
+                            ISyndicationItem item = await feedReader.ReadItem();
+                            var newsStory = _mapper.Map<NewsStoryViewModel>(item);
+                            news.Add(newsStory);
+                            break;
+
+                        default:
+                            break;
+                    }
+                }
+            }
+            catch (AggregateException ae)
+            {
+                throw ae.Flatten();
+            }
+        }
+        //(End) Insoo modified after refering Copilot (Tue. Dec 09, 2025)
+        /* Insoo commented out after refering Copilot (Tue. Dec 09, 2025)
         using (var xmlReader = XmlReader.Create(feedUri.ToString(),
                new XmlReaderSettings { Async = true }))
         {
@@ -43,8 +78,15 @@ public class NewsService
                 throw ae.Flatten();
             }
         }
+        */
 
+        //(To see hot change effect)
+        //Insoo modified after refering Copilot (Tue. Dec 09, 2025)
         return news.OrderByDescending(story => story.Published).ToList();
+        //return news.OrderBy(story => story.Title).ToList(); 
+        //return news.OrderBy(story => story.Published).ToList();
+        //return news.OrderBy(story => story.Uri).ToList();
+        //(End) (To see hot change effect)
     }
 }
 
